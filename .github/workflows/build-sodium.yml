@@ -22,21 +22,16 @@ jobs:
 
       - name: Patch and Compile Native (749 with Juicebox)
         run: |
-          # 1. Patch Makefile for 749
           sed -i 's/743 744),/743 744 749),/' native/Makefile
           sed -i 's/-DBASALT_ARM_744=\$(if \$(filter 744,\$(ARM_ENGINE)),1,0) \\/-DBASALT_ARM_744=$(if $(filter 744,$(ARM_ENGINE)),1,0) \\\n -DBASALT_ARM_749=$(if $(filter 749,$(ARM_ENGINE)),1,0) \\/' native/Makefile
-          # 2. Enable Juicebox bypass
           sed -i 's/-DBASALT_ENABLE_SECURITY_PROBE,//' native/Makefile
           sed -i 's/CFLAGS := /CFLAGS := -DBASALT_JUICEBOX=1 /' native/Makefile
-          
-          # 3. Add 749 offsets
           sed -i '1a #if BASALT_ARM_749\n#include "sodium_offsets_749.h"\n#endif' native/engine.c
           
           echo -e "#pragma once\n#define ENGINE_BYTECODE_GATE_OFFSET 0x02603C10\n#define LUA_NEWTHREAD 0x218a53c\n#define LUA_TOTHREAD 0x2231808\n#define LUA_GETTOP 0x219450c\n#define LUA_GETINFO 0x219324c\n#define LUA_SETTOP 0x20acb98\n#define LUA_RESUME 0x2192c18\n#define LUA_GETFIELD 0x20ace20\n#define LUA_GETFENV 0x2197868\n#define LUA_SETFIELD 0x20ac030\n#define LUA_GETMETATABLE 0x20adc58\n#define LUA_CREATETABLE 0x20acc3c\n#define LUA_PUSHVALUE 0x20abf54\n#define LUA_SETREADONLY 0x20ad7f0\n#define LUA_SETMETATABLE 0x20adb58\n#define LUA_REPLACE 0x218ac5c\n#define LUA_SETSENV 0x218bbfc\n#define LUA_PUSHCCLOSURE 0x20ad170\n#define LUA_PUSHLSTRING 0x20ac9bc\n#define LUA_PUSHNIL 0x20ae52c\n#define LUA_PUSHBOOLEAN 0x21957a4\n#define LUA_PUSHINTEGER 0x20b45d4\n#define LUA_PUSHNUMBER 0x20ae010\n#define LUA_TONUMBER 0x21f1e9c\n#define LUA_NEWUSERDATA 0x21f5850\n#define LUA_ERROR 0x2f5c03c\n#define LUA_TYPE 0x20acb30\n#define LUA_ISCFUNCTION 0x2f5c0f4\n#define LUA_GETREADONLY 0x21f0e6c\n#define LUA_TOBOOLEAN 0x2194760\n#define LUA_TOINTEGER 0x2193004\n#define LUA_RAWSETI 0x2209068\n#define LUA_RAWGETI 0x218fc40\n#define LUA_REF 0x20b66d8\n#define LUA_UNREF 0x22ac608\n#define LUA_NEXT 0x21f8d9d\n#define LUA_RAWEQUAL 0x2f5c1d0\n#define LUA_RAWSET 0x20b3f68\n#define LUA_XMOVE 0x2231874\n#define LUA_INSERT 0x222f8ac\n#define LUA_CALL 0x222f960\n#define LUA_CLONEFUNCTION 0x21f5920\n#define LUA_NEWLCLOSURE 0x218e2f8\n#define GC_BARRIER 0x24a5b34\n#define LUA_VISITGCO 0x2f5e2c4\n#define LUA_APUSHVALUE 0x221dc50\n#define LUA_NAMECALL_ATOM 0x2284024\n#define IDENTITY_CONTEXT 0x219a41c\n#define IDENTITY_TO_CAPS 0x1f05e44\n#define LUAU_LOAD 0x218cd0c\n#define OPCODE_LOOKUP 0x7ca870\n#define INTERPRETER_DISPATCH 0x5e46890\n#define LUA_RAWGET 0x20aca88\n#define LUA_TOLSTRING 0x2193100" > native/sodium_offsets_749.h
 
           echo -e "#pragma once\n#define VM_L_BASE 0x48\n#define VM_L_TOP 0x58\n#define VM_L_GLOBAL 0x48\n#define VM_L_CI 0x40\n#define VM_L_BASE_CI 0x18\n#define VM_L_ENV 0x80\n#define VM_L_NAMECALL 0x30\n#define VM_L_EXTRA 0x28\n#define VM_GLOBAL_MAINTHREAD 0x1a0\n#define VM_EXTRA_IDENTITY 0x40\n#define VM_EXTRA_CAPABILITIES 0x38\n#define VM_EXTRA_SCRIPT 0x78\n#define VM_GCO_TYPE 2\n#define VM_GCO_MARK 0\n#define VM_GCO_MEMCAT 1\n#define VM_GLOBAL_WHITE 0x10\n#define VM_GLOBAL_GC_STATE 0x11\n#define VM_GLOBAL_GC_THRESHOLD 0x48\n#define VM_CONNECTION_LUA_DESTRUCTOR 0x0271896c\n#define VM_CONNECTION_REFLECTED_DESTRUCTOR 0x058736b4\n#define VM_CONNECTION_LUA_VTABLE 0x068a4278\n#define VM_CONNECTION_WAIT_VTABLE 0x068a4060\n#define VM_MODULE_RESULT 0x138\n#define VM_MODULE_CACHE 0x168\n#define VM_MODULE_THREAD_GLOBAL VM_L_GLOBAL\n#define VM_BASEPART_DESCRIPTOR 0x06f6cb00\n#define VM_EVENT_ARGUMENTS 0x50\n#define VM_PROPERTY_ACCESSOR 0xa8\n#define VM_SHAREDSTRING_DATA 0x10\n#define VM_PROPERTY_FLAGS 0xa3\n#define VM_TARGET_FPS 0x073041e0\n#define VM_LCLOSURE_NUPS 5\n#define VM_LCLOSURE_STACKSIZE 6\n#define VM_TABLE_NODE 0x20\n#define VM_TABLE_METATABLE 0x10\n#define VM_PROTO_CHILDREN 0x30\n#define VM_PROTO_CHILD_COUNT 0xa8\n#define VM_PROTO_CONSTANTS 0x48\n#define VM_PROTO_CONSTANT_COUNT 0x94\n#define VM_PROTO_CODE_COUNT 0xa4\n#define VM_PROTO_CAPABILITIES 0x38\n#define VM_CCLOSURE_FUNCTION 0x28\n#define VM_CCLOSURE_DEBUGNAME 0x18\n#define VM_CCLOSURE_NUPS 5\n#define VM_INSTANCE_NAME_SLOT 0x68\n#define VM_INSTANCE_NAME_DATA 0\n#define VM_L_GC_FLAGS 0\n#define VM_L_GC_LIST 0x40\n#define VM_L_API_BASE VM_L_BASE\n#define VM_L_API_TOP VM_L_TOP\n#define VM_L_API_STACK VM_L_STACK" > native/vm_layout_749.h
 
-          # 4. Inject Sodium UI
           cat > scripts/sodium_bridge.luau << 'EOF'
           if not gethui then gethui = function() return game:GetService("CoreGui") end end
           if not setfpscap then setfpscap = function(_) end end
@@ -51,54 +46,48 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
           make -C native MODE=release ARM_ENGINE=749 ARM_FULL=1 -j$(nproc)
 
-      - name: Patch and Merge APK
+      - name: Download and Patch APK
         run: |
-          # Download APKs (Assumes you uploaded base.apk and split.apk to the repo root)
-          # If you don't have them there, the script will fail here. 
-          # Let's download them from a direct mirror if they aren't in the repo.
-          if [ ! -f base.apk ]; then
-            wget -O base.apk "https://d.apkpure.com/b/APK/com.roblox.client?version=latest" || exit 1
-          fi
+          # 1. Download Roblox XAPK (which contains both base and split)
+          wget -O roblox.xapk "https://d.apkpure.com/b/XAPK/com.roblox.client?version=2.749.1425"
           
-          # Install tools
-          sudo apt-get update && sudo apt-get install -y apktool zipalign
+          # 2. Extract XAPK
+          unzip -q roblox.xapk -d extracted
+          cd extracted
           
-          # Decompile to patch manifest
-          apktool d base.apk -o base_decoded
+          # 3. Find the base APK and the arm64 split APK
+          BASE_APK=$(find . -maxdepth 1 -name "*.apk" ! -name "config.*" | head -n 1)
+          SPLIT_APK=$(find . -name "config.arm64_v8a.apk" | head -n 1)
           
-          # Remove split requirement (This is the Juicebox manifest fix)
-          sed -i '/com.android.vending.splits.required/d' base_decoded/AndroidManifest.xml
-          sed -i '/requiredSplitTypes/d' base_decoded/AndroidManifest.xml
+          # 4. Decompile base to patch manifest (remove split requirements)
+          apktool d "$BASE_APK" -o decoded_base
+          sed -i '/com.android.vending.splits.required/d' decoded_base/AndroidManifest.xml
+          sed -i '/requiredSplitTypes/d' decoded_base/AndroidManifest.xml
+          apktool b decoded_base -o fused_base.apk
           
-          # Rebuild patched base
-          apktool b base_decoded -o patched_base.apk
+          # 5. Extract the split APK and move its libs into the fused base
+          mkdir split_extracted
+          unzip -q "$SPLIT_APK" -d split_extracted
           
-          # Swap the .so
-          zip -d patched_base.apk "lib/arm64-v8a/libroblox.so" || true
-          cd native
-          zip -g ../patched_base.apk libbasalt-749-full.so
+          # 6. Replace libroblox.so with our Basalt build
+          mkdir -p split_extracted/lib/arm64-v8a/
+          cp ../native/libbasalt-749-full.so split_extracted/lib/arm64-v8a/libroblox.so
+          
+          # 7. Repack everything into the final APK
+          cd split_extracted
+          zip -r ../final_merged.apk *
           cd ..
           
-          # Rename inside zip (using python to be safe)
-          python3 -c "
-          import zipfile, shutil
-          shutil.move('patched_base.apk', 'temp.apk')
-          with zipfile.ZipFile('temp.apk', 'r') as zin:
-              with zipfile.ZipFile('patched_base.apk', 'w') as zout:
-                  for item in zin.infolist():
-                      if item.filename == 'libbasalt-749-full.so':
-                          item.filename = 'lib/arm64-v8a/libroblox.so'
-                      zout.writestr(item, zin.read(item.filename))
-          import os; os.remove('temp.apk')
-          "
+          # 8. Add the fused base contents into final apk
+          zip -r final_merged.apk -j fused_base.apk
           
-          # Align and Sign
-          zipalign -v 4 patched_base.apk aligned.apk
+          # 9. Align and Sign
+          zipalign -v 4 final_merged.apk aligned.apk
           wget https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar
-          java -jar uber-apk-signer-1.3.0.jar --apks aligned.apk
+          java -jar uber-apk-signer-1.3.0.jar --apks aligned.apk -o .
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SodiumExecutor-APK
-          path: aligned-aligned-signed.apk
+          path: extracted/aligned-aligned-signed.apk
