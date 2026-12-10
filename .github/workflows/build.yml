@@ -1,0 +1,191 @@
+name: build-sodium
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout basalt
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28b
+
+      - name: Write offset header
+        run: |
+          cat > native/sodium_offsets_749.h <<'EOF'
+          #pragma once
+          #define ENGINE_BYTECODE_GATE_OFFSET 0x02603C10
+          #define LUA_NEWTHREAD        0x218a53c
+          #define LUA_TOTHREAD         0x2231808
+          #define LUA_GETTOP           0x219450c
+          #define LUA_GETINFO          0x219324c
+          #define LUA_SETTOP           0x20acb98
+          #define LUA_RESUME           0x2192c18
+          #define LUA_GETFIELD         0x20ace20
+          #define LUA_GETFENV          0x2197868
+          #define LUA_SETFIELD         0x20ac030
+          #define LUA_GETMETATABLE     0x20adc58
+          #define LUA_CREATETABLE      0x20acc3c
+          #define LUA_PUSHVALUE        0x20abf54
+          #define LUA_SETREADONLY      0x20ad7f0
+          #define LUA_SETMETATABLE     0x20adb58
+          #define LUA_REPLACE          0x218ac5c
+          #define LUA_SETSENV          0x218bbfc
+          #define LUA_PUSHCCLOSURE     0x20ad170
+          #define LUA_PUSHLSTRING      0x20ac9bc
+          #define LUA_PUSHNIL          0x20ae52c
+          #define LUA_PUSHBOOLEAN      0x21957a4
+          #define LUA_PUSHINTEGER      0x20b45d4
+          #define LUA_PUSHNUMBER       0x20ae010
+          #define LUA_TONUMBER         0x21f1e9c
+          #define LUA_NEWUSERDATA      0x21f5850
+          #define LUA_ERROR            0x2f5c03c
+          #define LUA_TYPE             0x20acb30
+          #define LUA_ISCFUNCTION      0x2f5c0f4
+          #define LUA_GETREADONLY      0x21f0e6c
+          #define LUA_TOBOOLEAN        0x2194760
+          #define LUA_TOINTEGER        0x2193004
+          #define LUA_RAWSETI          0x2209068
+          #define LUA_RAWGETI          0x218fc40
+          #define LUA_REF              0x20b66d8
+          #define LUA_UNREF            0x22ac608
+          #define LUA_NEXT             0x21f8d9d
+          #define LUA_RAWEQUAL         0x2f5c1d0
+          #define LUA_RAWSET           0x20b3f68
+          #define LUA_XMOVE            0x2231874
+          #define LUA_INSERT           0x222f8ac
+          #define LUA_CALL             0x222f960
+          #define LUA_CLONEFUNCTION    0x21f5920
+          #define LUA_NEWLCLOSURE      0x218e2f8
+          #define GC_BARRIER           0x24a5b34
+          #define LUA_VISITGCO         0x2f5e2c4
+          #define LUA_APUSHVALUE       0x221dc50
+          #define LUA_NAMECALL_ATOM    0x2284024
+          #define IDENTITY_CONTEXT     0x219a41c
+          #define IDENTITY_TO_CAPS     0x1f05e44
+          #define LUAU_LOAD            0x218cd0c
+          #define OPCODE_LOOKUP        0x7ca870
+          #define INTERPRETER_DISPATCH 0x5e46890
+          #define LUA_RAWGET           0x20aca88
+          #define LUA_TOLSTRING        0x2193100
+          EOF
+
+      - name: Patch Makefile for ARM 749
+        run: |
+          sed -i 's/743 744),/743 744 749),/' native/Makefile
+          sed -i 's/-DBASALT_ARM_744=\$(if \$(filter 744,\$(ARM_ENGINE)),1,0) \\/-DBASALT_ARM_744=$(if $(filter 744,$(ARM_ENGINE)),1,0) \\\n -DBASALT_ARM_749=$(if $(filter 749,$(ARM_ENGINE)),1,0) \\/' native/Makefile
+          sed -i 's/^OUT := .*/OUT := libbasalt-$(ARM_ENGINE)$(if $(filter 1,$(ARM_FULL)),-full,)$(if $(filter development,$(MODE)),-dev,).so/' native/Makefile
+
+      - name: Write 749 layout
+        run: |
+          cat > native/vm_layout_749.h <<'EOF'
+          #pragma once
+          #define VM_L_BASE              0x48
+          #define VM_L_TOP               0x58
+          #define VM_L_GLOBAL            0x48
+          #define VM_L_CI                0x40
+          #define VM_L_BASE_CI           0x18
+          #define VM_L_ENV               0x80
+          #define VM_L_NAMECALL          0x30
+          #define VM_L_EXTRA             0x28
+          #define VM_GLOBAL_MAINTHREAD   0x1a0
+          #define VM_EXTRA_IDENTITY      0x40
+          #define VM_EXTRA_CAPABILITIES  0x38
+          #define VM_EXTRA_SCRIPT        0x78
+          #define VM_GCO_TYPE            2
+          #define VM_GCO_MARK            0
+          #define VM_GCO_MEMCAT          1
+          #define VM_GLOBAL_WHITE        0x10
+          #define VM_GLOBAL_GC_STATE     0x11
+          #define VM_GLOBAL_GC_THRESHOLD 0x48
+          #define VM_CONNECTION_LUA_DESTRUCTOR        0x0271896c
+          #define VM_CONNECTION_REFLECTED_DESTRUCTOR  0x058736b4
+          #define VM_CONNECTION_LUA_VTABLE            0x068a4278
+          #define VM_CONNECTION_WAIT_VTABLE           0x068a4060
+          #define VM_MODULE_RESULT       0x138
+          #define VM_MODULE_CACHE        0x168
+          #define VM_MODULE_THREAD_GLOBAL VM_L_GLOBAL
+          #define VM_BASEPART_DESCRIPTOR 0x06f6cb00
+          #define VM_EVENT_ARGUMENTS     0x50
+          #define VM_PROPERTY_ACCESSOR   0xa8
+          #define VM_SHAREDSTRING_DATA   0x10
+          #define VM_PROPERTY_FLAGS      0xa3
+          #define VM_TARGET_FPS          0x073041e0
+          #define VM_LCLOSURE_NUPS        5
+          #define VM_LCLOSURE_STACKSIZE   6
+          #define VM_TABLE_NODE           0x20
+          #define VM_TABLE_METATABLE      0x10
+          #define VM_PROTO_CHILDREN       0x30
+          #define VM_PROTO_CHILD_COUNT    0xa8
+          #define VM_PROTO_CONSTANTS      0x48
+          #define VM_PROTO_CONSTANT_COUNT 0x94
+          #define VM_PROTO_CODE_COUNT     0xa4
+          #define VM_PROTO_CAPABILITIES   0x38
+          #define VM_CCLOSURE_FUNCTION    0x28
+          #define VM_CCLOSURE_DEBUGNAME   0x18
+          #define VM_CCLOSURE_NUPS        5
+          #define VM_INSTANCE_NAME_SLOT   0x68
+          #define VM_INSTANCE_NAME_DATA   0
+          #define VM_L_GC_FLAGS           0
+          #define VM_L_GC_LIST            0x40
+          #define VM_L_API_BASE           VM_L_BASE
+          #define VM_L_API_TOP            VM_L_TOP
+          #define VM_L_API_STACK          VM_L_STACK
+          EOF
+
+      - name: Include 749 header from engine.c
+        run: |
+          sed -i '1a #if BASALT_ARM_749\n#include "sodium_offsets_749.h"\n#endif' native/engine.c
+
+      - name: Write sodium bridge
+        run: |
+          cat > scripts/sodium_bridge.luau <<'EOF'
+          if not gethui then
+              gethui = function()
+                  local ok, cg = pcall(function() return game:GetService("CoreGui") end)
+                  return ok and cg or game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+              end
+          end
+          if not setfpscap then setfpscap = function(_) end end
+          if not getclipboard then getclipboard = function() return "" end end
+          if not setclipboard then setclipboard = function(_) end end
+          if not isfile then
+              isfile = function(path)
+                  local ok, files = pcall(listfiles, ".")
+                  if not ok or type(files) ~= "table" then return false end
+                  for _, n in ipairs(files) do if n == path then return true end end
+                  return false
+              end
+          end
+          if not isfolder then
+              isfolder = function(path)
+                  local ok, files = pcall(listfiles, path)
+                  return ok and type(files) == "table"
+              end
+          end
+          EOF
+
+      - name: Prepend bridge to editor
+        run: |
+          if [ -f scripts/editor.luau ]; then
+            printf 'require("sodium_bridge")\n' | cat - scripts/editor.luau > /tmp/ed.luau
+            mv /tmp/ed.luau scripts/editor.luau
+          fi
+
+      - name: Build
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
+          make -C native MODE=release ARM_ENGINE=749 ARM_FULL=1 -j$(nproc)
+
+      - name: Upload library
+        uses: actions/upload-artifact@v4
+        with:
+          name: libbasalt-749-full
+          path: native/libbasalt-749-full.so
