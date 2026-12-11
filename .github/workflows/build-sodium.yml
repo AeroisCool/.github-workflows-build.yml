@@ -78,16 +78,15 @@ jobs:
           rm -rf final_apk/lib/x86
           rm -rf final_apk/lib/x86_64
           
-          # 7. Forcefully delete the original massive Roblox engine before injecting ours
-          rm -f final_apk/lib/arm64-v8a/libroblox.so
+          # 7. CRITICAL FIX: Rename the original engine so Basalt can load it, do NOT delete it
+          mv final_apk/lib/arm64-v8a/libroblox.so final_apk/lib/arm64-v8a/libroblox.so.bak
           
-          # 8. Inject our compiled Basalt engine
+          # 8. Inject our compiled Basalt engine as the new main lib
           SO_PATH=$(find $GITHUB_WORKSPACE -name "libbasalt*.so" | head -n 1)
           if [ -z "$SO_PATH" ]; then
               echo "Error: Could not find compiled libbasalt .so!"
               exit 1
           fi
-          mkdir -p final_apk/lib/arm64-v8a/
           cp "$SO_PATH" final_apk/lib/arm64-v8a/libroblox.so
           
           # 9. Repack, Align, and Sign (Use -9 for max compression)
