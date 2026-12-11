@@ -91,12 +91,9 @@ jobs:
           zipalign -v 4 final_unsigned.apk aligned.apk
           curl -L -o uber-apk-signer.jar https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar
           java -jar uber-apk-signer.jar --apks aligned.apk -o .
-          
-          # 8. Move the signed APK to the root so GitHub can find it
-          mv *-signed.apk $GITHUB_WORKSPACE/
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SodiumExecutor-APK
-          path: "*-signed.apk"
+          path: "extracted/*.apk"
