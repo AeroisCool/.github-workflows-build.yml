@@ -57,7 +57,7 @@ jobs:
           BASE_APK=$(find . -maxdepth 1 -name "*.apk" ! -name "*config*" ! -name "*arm64*" | head -n 1)
           SPLIT_APK=$(find . -name "*arm64_v8a*.apk" | head -n 1)
           
-          # 3. Patch the base manifest to remove split requirements
+          # 3. Patch the base manifest
           wget https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.9.3.jar
           java -jar apktool_2.9.3.jar d -r "$BASE_APK" -o decoded_base
           sed -i '/com.android.vending.splits.required/d' decoded_base/AndroidManifest.xml
@@ -68,12 +68,20 @@ jobs:
           mkdir final_apk
           unzip -q -o patched_base.apk -d final_apk
           
-          # 5. Only extract the arm64_v8a split to save space
+          # 5. Only extract the arm64_v8a split
           if [ ! -z "$SPLIT_APK" ]; then
             unzip -q -o "$SPLIT_APK" -d final_apk
           fi
           
-          # 6. Inject our compiled Basalt engine
+          # 6. SLIMMING: Delete all other architectures to save space
+          rm -rf final_apk/lib/armeabi-v7a
+          rm -rf final_apk/lib/x86
+          rm -rf final_apk/lib/x86_64
+          
+          # 7. Forcefully delete the original massive Roblox engine before injecting ours
+          rm -f final_apk/lib/arm64-v8a/libroblox.so
+          
+          # 8. Inject our compiled Basalt engine
           SO_PATH=$(find $GITHUB_WORKSPACE -name "libbasalt*.so" | head -n 1)
           if [ -z "$SO_PATH" ]; then
               echo "Error: Could not find compiled libbasalt .so!"
@@ -82,9 +90,9 @@ jobs:
           mkdir -p final_apk/lib/arm64-v8a/
           cp "$SO_PATH" final_apk/lib/arm64-v8a/libroblox.so
           
-          # 7. Repack, Align, and Sign
+          # 9. Repack, Align, and Sign (Use -9 for max compression)
           cd final_apk
-          zip -r ../final_unsigned.apk *
+          zip -r -9 ../final_unsigned.apk *
           cd ..
           
           sudo apt-get update && sudo apt-get install -y zipalign
@@ -96,4 +104,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SodiumExecutor-APK
-          path: "extracted/*.apk"
+          path: "extracted/aligned-aligned-signed.apk"
