@@ -11,11 +11,25 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
       - name: Set up Java and NDK
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
           java-version: '17'
+          
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        
+      - name: Install Android Build Tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "build-tools;34.0.0" "platforms;android-34" > /dev/null
+          
       - uses: nttld/setup-ndk@v1
         with:
           ndk-version: r28b
@@ -59,13 +73,16 @@ jobs:
           BASE_APK=$(find extracted -maxdepth 1 -name "*.apk" ! -name "*config*" ! -name "*arm64*" | head -n 1)
           SPLIT_APK=$(find extracted -name "*arm64_v8a*.apk" | head -n 1)
           
-          # 2. Patch the script to bypass hash validation and target 749
+          # 2. Patch the Basalt scripts
+          # Force target to 749
           sed -i 's/744/749/g' work/scripts/build_744_arm64_apk.py
           sed -i 's/1081/1427/g' work/scripts/build_744_arm64_apk.py
-          # Replace the exception with a warning so it continues
+          # Bypass hash checks
           sed -i 's/raise ValueError/print("WARNING: Hash mismatch, bypassing...") #/g' work/scripts/build_744_arm64_apk.py
           
-          # 3. Run the official Basalt packager
+          # 3. Run the official Basalt packager with explicit Android SDK env
+          export ANDROID_HOME=$ANDROID_SDK_ROOT
+          export PATH=$PATH:$ANDROID_HOME/build-tools/34.0.0
           python3 work/scripts/build_744_arm64_apk.py \
             --base "$BASE_APK" \
             --split "$SPLIT_APK" \
