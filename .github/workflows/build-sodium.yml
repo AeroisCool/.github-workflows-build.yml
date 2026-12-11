@@ -48,30 +48,32 @@ jobs:
 
       - name: Download and Patch APK
         run: |
+          # 1. Download APKM
           curl -L -o roblox.apkm "https://github.com/AeroisCool/.github-workflows-build.yml/releases/download/v1.0/com.roblox.client_2.749.1427-24086_3arch_4ad3c134cec29bbbf7c4178b3cdb71f6_apkmirror.com.apkm"
           unzip -q roblox.apkm -d extracted
           cd extracted
           
+          # 2. Find the base APK and the arm64 split
           BASE_APK=$(find . -maxdepth 1 -name "*.apk" ! -name "*config*" ! -name "*arm64*" | head -n 1)
-          if [ -z "$BASE_APK" ]; then BASE_APK=$(find . -maxdepth 1 -name "*.apk" | head -n 1); fi
+          SPLIT_APK=$(find . -name "*arm64_v8a*.apk" | head -n 1)
           
+          # 3. Patch the base manifest to remove split requirements
           wget https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.9.3.jar
           java -jar apktool_2.9.3.jar d -r "$BASE_APK" -o decoded_base
-          
           sed -i '/com.android.vending.splits.required/d' decoded_base/AndroidManifest.xml
           sed -i '/requiredSplitTypes/d' decoded_base/AndroidManifest.xml
+          java -jar apktool_2.9.3.jar b decoded_base -o patched_base.apk
           
-          zip -j "$BASE_APK" decoded_base/AndroidManifest.xml
-          
+          # 4. Create final merged folder
           mkdir final_apk
-          unzip -q -o "$BASE_APK" -d final_apk
+          unzip -q -o patched_base.apk -d final_apk
           
-          for split in *.apk; do
-            if [ "$split" != "$BASE_APK" ]; then
-              unzip -q -o "$split" -d final_apk 2>/dev/null || true
-            fi
-          done
+          # 5. Only extract the arm64_v8a split to save space
+          if [ ! -z "$SPLIT_APK" ]; then
+            unzip -q -o "$SPLIT_APK" -d final_apk
+          fi
           
+          # 6. Inject our compiled Basalt engine
           SO_PATH=$(find $GITHUB_WORKSPACE -name "libbasalt*.so" | head -n 1)
           if [ -z "$SO_PATH" ]; then
               echo "Error: Could not find compiled libbasalt .so!"
@@ -80,12 +82,13 @@ jobs:
           mkdir -p final_apk/lib/arm64-v8a/
           cp "$SO_PATH" final_apk/lib/arm64-v8a/libroblox.so
           
+          # 7. Repack, Align, and Sign
           cd final_apk
-          zip -r ../patched.apk *
+          zip -r ../final_unsigned.apk *
           cd ..
           
           sudo apt-get update && sudo apt-get install -y zipalign
-          zipalign -v 4 patched.apk aligned.apk
+          zipalign -v 4 final_unsigned.apk aligned.apk
           curl -L -o uber-apk-signer.jar https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar
           java -jar uber-apk-signer.jar --apks aligned.apk -o .
 
@@ -93,4 +96,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SodiumExecutor-APK
-          path: "extracted/*.apk"
+          path: "*.apk"
