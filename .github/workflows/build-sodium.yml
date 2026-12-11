@@ -24,7 +24,7 @@ jobs:
 
       - name: Install Android SDK and Smali Tools
         run: |
-          # Install Android SDK
+          # 1. Install Android SDK
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
           mkdir -p $HOME/android-sdk/cmdline-tools
           unzip -q commandlinetools-linux-11076708_latest.zip -d $HOME/android-sdk/cmdline-tools
@@ -36,12 +36,13 @@ jobs:
           echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
           echo "$HOME/android-sdk/build-tools/34.0.0" >> $GITHUB_PATH
 
-          # Install Smali and Baksmali (The missing pieces)
-          wget -q https://github.com/baksmali/smali/releases/download/v2.5.2/baksmali-2.5.2.jar -O $HOME/baksmali.jar
-          wget -q https://github.com/baksmali/smali/releases/download/v2.5.2/smali-2.5.2.jar -O $HOME/smali.jar
+          # 2. Install Smali and Baksmali directly to the runner's path
           mkdir -p $HOME/bin
-          printf '#!/bin/bash\njava -jar $HOME/baksmali.jar "$@"' > $HOME/bin/baksmali
-          printf '#!/bin/bash\njava -jar $HOME/smali.jar "$@"' > $HOME/bin/smali
+          wget -q https://github.com/baksmali/smali/releases/download/v2.5.2/baksmali-2.5.2.jar -O $HOME/bin/baksmali.jar
+          wget -q https://github.com/baksmali/smali/releases/download/v2.5.2/smali-2.5.2.jar -O $HOME/bin/smali.jar
+          
+          printf '#!/bin/bash\njava -jar $HOME/bin/baksmali.jar "$@"' > $HOME/bin/baksmali
+          printf '#!/bin/bash\njava -jar $HOME/bin/smali.jar "$@"' > $HOME/bin/smali
           chmod +x $HOME/bin/baksmali $HOME/bin/smali
           echo "$HOME/bin" >> $GITHUB_PATH
 
