@@ -93,4 +93,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SodiumExecutor-APK
-          path: extracted/aligned-aligned-signed.apk
+          path: "extracted/*.apk"
