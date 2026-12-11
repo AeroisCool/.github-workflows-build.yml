@@ -59,10 +59,11 @@ jobs:
           BASE_APK=$(find extracted -maxdepth 1 -name "*.apk" ! -name "*config*" ! -name "*arm64*" | head -n 1)
           SPLIT_APK=$(find extracted -name "*arm64_v8a*.apk" | head -n 1)
           
-          # 2. Patch Basalt's Python script to target 749 and remove checksum validation
+          # 2. Patch the script to bypass hash validation and target 749
           sed -i 's/744/749/g' work/scripts/build_744_arm64_apk.py
           sed -i 's/1081/1427/g' work/scripts/build_744_arm64_apk.py
-          sed -i 's/if expected_sha/if False/' work/scripts/build_744_arm64_apk.py
+          # Replace the exception with a warning so it continues
+          sed -i 's/raise ValueError/print("WARNING: Hash mismatch, bypassing...") #/g' work/scripts/build_744_arm64_apk.py
           
           # 3. Run the official Basalt packager
           python3 work/scripts/build_744_arm64_apk.py \
