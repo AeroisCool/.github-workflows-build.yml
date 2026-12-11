@@ -48,43 +48,46 @@ jobs:
 
       - name: Download and Patch APK
         run: |
-          # 1. Download your custom APKM from GitHub Releases
+          # 1. Download the APKM
           curl -L -o roblox.apkm "https://github.com/AeroisCool/.github-workflows-build.yml/releases/download/v1.0/com.roblox.client_2.749.1427-24086_3arch_4ad3c134cec29bbbf7c4178b3cdb71f6_apkmirror.com.apkm"
           
           # 2. Extract APKM
           unzip -q roblox.apkm -d extracted
           cd extracted
           
-          # 3. Find the base APK and the arm64 split APK
-          BASE_APK=$(find . -maxdepth 1 -name "*.apk" ! -name "config.*" | head -n 1)
-          SPLIT_APK=$(find . -name "config.arm64_v8a.apk" | head -n 1)
+          # 3. Find the base APK and the arm64 split APK (using wildcards to catch split_config...)
+          BASE_APK=$(find . -maxdepth 1 -name "*.apk" ! -name "*config*" | head -n 1)
+          SPLIT_APK=$(find . -name "*arm64_v8a*.apk" | head -n 1)
           
-          # 4. Decompile base to patch manifest (remove split requirements)
+          if [ -z "$BASE_APK" ] || [ -z "$SPLIT_APK" ]; then
+            echo "Could not find base or split APK. Available files:"
+            ls -la
+            exit 1
+          fi
+          
+          # 4. Decompile base to patch manifest
           wget https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.9.3.jar
           java -jar apktool_2.9.3.jar d "$BASE_APK" -o decoded_base
           sed -i '/com.android.vending.splits.required/d' decoded_base/AndroidManifest.xml
           sed -i '/requiredSplitTypes/d' decoded_base/AndroidManifest.xml
-          java -jar apktool_2.9.3.jar b decoded_base -o fused_base.apk
+          java -jar apktool_2.9.3.jar b decoded_base -o patched_base.apk
           
-          # 5. Extract the split APK
+          # 5. Extract split APK for libs
           mkdir split_extracted
           unzip -q "$SPLIT_APK" -d split_extracted
           
-          # 6. Replace libroblox.so with our Basalt build
-          mkdir -p split_extracted/lib/arm64-v8a/
+          # 6. Inject Basalt engine
           cp ../native/libbasalt-749-full.so split_extracted/lib/arm64-v8a/libroblox.so
           
-          # 7. Repack everything into the final APK
+          # 7. Merge libs into patched base
+          zip -d patched_base.apk "lib/*" 2>/dev/null || true
           cd split_extracted
-          zip -r ../final_merged.apk *
+          zip -r ../patched_base.apk lib
           cd ..
           
-          # 8. Merge the patched base manifest/classes into the final APK
-          zip -r final_merged.apk -j fused_base.apk
-          
-          # 9. Align and Sign
+          # 8. Align and Sign
           sudo apt-get update && sudo apt-get install -y zipalign
-          zipalign -v 4 final_merged.apk aligned.apk
+          zipalign -v 4 patched_base.apk aligned.apk
           curl -L -o uber-apk-signer.jar https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar
           java -jar uber-apk-signer.jar --apks aligned.apk -o .
 
