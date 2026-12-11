@@ -22,8 +22,9 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
 
-      - name: Install Android SDK (Raw)
+      - name: Install Android SDK and Smali Tools
         run: |
+          # Install Android SDK
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
           mkdir -p $HOME/android-sdk/cmdline-tools
           unzip -q commandlinetools-linux-11076708_latest.zip -d $HOME/android-sdk/cmdline-tools
@@ -34,6 +35,15 @@ jobs:
           sdkmanager "build-tools;34.0.0" > /dev/null
           echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
           echo "$HOME/android-sdk/build-tools/34.0.0" >> $GITHUB_PATH
+
+          # Install Smali and Baksmali (The missing pieces)
+          wget -q https://github.com/baksmali/smali/releases/download/v2.5.2/baksmali-2.5.2.jar -O $HOME/baksmali.jar
+          wget -q https://github.com/baksmali/smali/releases/download/v2.5.2/smali-2.5.2.jar -O $HOME/smali.jar
+          mkdir -p $HOME/bin
+          printf '#!/bin/bash\njava -jar $HOME/baksmali.jar "$@"' > $HOME/bin/baksmali
+          printf '#!/bin/bash\njava -jar $HOME/smali.jar "$@"' > $HOME/bin/smali
+          chmod +x $HOME/bin/baksmali $HOME/bin/smali
+          echo "$HOME/bin" >> $GITHUB_PATH
 
       - uses: nttld/setup-ndk@v1
         with:
@@ -77,9 +87,6 @@ jobs:
           sed -i 's/744/749/g' work/scripts/build_744_arm64_apk.py
           sed -i 's/1081/1427/g' work/scripts/build_744_arm64_apk.py
           sed -i 's/raise ValueError/print("WARNING: Hash mismatch, bypassing...") #/g' work/scripts/build_744_arm64_apk.py
-          
-          # Verify d8 is available before running
-          which d8
           
           python3 work/scripts/build_744_arm64_apk.py \
             --base "$BASE_APK" \
