@@ -73,8 +73,7 @@ jobs:
             unzip -q -o "$SPLIT_APK" -d final_apk
           fi
           
-          # 6. SLIMMING: Delete all other architectures to save space
-          rm -rf final_apk/lib/armeabi-v7a
+          # 6. SLIMMING: Only delete x86 emulator architectures
           rm -rf final_apk/lib/x86
           rm -rf final_apk/lib/x86_64
           
@@ -89,7 +88,7 @@ jobs:
           fi
           cp "$SO_PATH" final_apk/lib/arm64-v8a/libroblox.so
           
-          # 9. Repack, Align, and Sign (Use -9 for max compression)
+          # 9. Repack, Align, and Sign
           cd final_apk
           zip -r -9 ../final_unsigned.apk *
           cd ..
@@ -101,13 +100,8 @@ jobs:
 
       - name: Locate and Rename APK
         run: |
-          # Find the signed apk anywhere in the workspace
           SIGNED_APK=$(find $GITHUB_WORKSPACE -name "*signed.apk" | head -n 1)
-          if [ -z "$SIGNED_APK" ]; then
-              echo "Error: No signed APK found!"
-              exit 1
-          fi
-          # Move and rename it to the exact root path
+          if [ -z "$SIGNED_APK" ]; then exit 1; fi
           mv "$SIGNED_APK" $GITHUB_WORKSPACE/SodiumExecutor.apk
 
       - name: Upload APK
