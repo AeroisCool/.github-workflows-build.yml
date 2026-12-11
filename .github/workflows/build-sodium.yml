@@ -26,6 +26,14 @@ jobs:
         with:
           ndk-version: r28b
 
+      - name: Install Android Build Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y android-sdk-build-tools android-sdk-platform-tools
+          # Add the tools to the path so the Python script can find 'd8'
+          echo "/usr/lib/android-sdk/build-tools/33.0.0" >> $GITHUB_PATH
+          echo "ANDROID_HOME=/usr/lib/android-sdk" >> $GITHUB_ENV
+
       - name: Patch and Compile Native
         run: |
           # 1. Patch Makefile for 749 + Juicebox
@@ -65,16 +73,12 @@ jobs:
           BASE_APK=$(find extracted -maxdepth 1 -name "*.apk" ! -name "*config*" ! -name "*arm64*" | head -n 1)
           SPLIT_APK=$(find extracted -name "*arm64_v8a*.apk" | head -n 1)
           
-          # 2. Patch the Basalt scripts
+          # 2. Patch the Basalt scripts to bypass checks
           sed -i 's/744/749/g' work/scripts/build_744_arm64_apk.py
           sed -i 's/1081/1427/g' work/scripts/build_744_arm64_apk.py
           sed -i 's/raise ValueError/print("WARNING: Hash mismatch, bypassing...") #/g' work/scripts/build_744_arm64_apk.py
           
-          # 3. Use the pre-installed Android SDK tools on GitHub runners
-          export ANDROID_HOME=/usr/local/lib/android/sdk
-          export PATH=$PATH:$ANDROID_HOME/build-tools/34.0.0
-          
-          # 4. Run the official Basalt packager
+          # 3. Run the packager. It will now find 'd8' in the PATH we set earlier.
           python3 work/scripts/build_744_arm64_apk.py \
             --base "$BASE_APK" \
             --split "$SPLIT_APK" \
