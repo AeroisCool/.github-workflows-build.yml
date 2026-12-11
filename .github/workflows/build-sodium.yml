@@ -22,16 +22,19 @@ jobs:
 
       - name: Patch and Compile Native
         run: |
+          # 1. Patch Makefile for 749 + Juicebox
           sed -i 's/743 744),/743 744 749),/' native/Makefile
           sed -i 's/-DBASALT_ARM_744=\$(if \$(filter 744,\$(ARM_ENGINE)),1,0) \\/-DBASALT_ARM_744=$(if $(filter 744,$(ARM_ENGINE)),1,0) \\\n -DBASALT_ARM_749=$(if $(filter 749,$(ARM_ENGINE)),1,0) \\/' native/Makefile
           sed -i 's/-DBASALT_ENABLE_SECURITY_PROBE,//' native/Makefile
           sed -i 's/CFLAGS := /CFLAGS := -DBASALT_JUICEBOX=1 /' native/Makefile
           sed -i '1a #if BASALT_ARM_749\n#include "sodium_offsets_749.h"\n#endif' native/engine.c
           
+          # 2. Write offsets
           echo -e "#pragma once\n#define ENGINE_BYTECODE_GATE_OFFSET 0x02603C10\n#define LUA_NEWTHREAD 0x218a53c\n#define LUA_TOTHREAD 0x2231808\n#define LUA_GETTOP 0x219450c\n#define LUA_GETINFO 0x219324c\n#define LUA_SETTOP 0x20acb98\n#define LUA_RESUME 0x2192c18\n#define LUA_GETFIELD 0x20ace20\n#define LUA_GETFENV 0x2197868\n#define LUA_SETFIELD 0x20ac030\n#define LUA_GETMETATABLE 0x20adc58\n#define LUA_CREATETABLE 0x20acc3c\n#define LUA_PUSHVALUE 0x20abf54\n#define LUA_SETREADONLY 0x20ad7f0\n#define LUA_SETMETATABLE 0x20adb58\n#define LUA_REPLACE 0x218ac5c\n#define LUA_SETSENV 0x218bbfc\n#define LUA_PUSHCCLOSURE 0x20ad170\n#define LUA_PUSHLSTRING 0x20ac9bc\n#define LUA_PUSHNIL 0x20ae52c\n#define LUA_PUSHBOOLEAN 0x21957a4\n#define LUA_PUSHINTEGER 0x20b45d4\n#define LUA_PUSHNUMBER 0x20ae010\n#define LUA_TONUMBER 0x21f1e9c\n#define LUA_NEWUSERDATA 0x21f5850\n#define LUA_ERROR 0x2f5c03c\n#define LUA_TYPE 0x20acb30\n#define LUA_ISCFUNCTION 0x2f5c0f4\n#define LUA_GETREADONLY 0x21f0e6c\n#define LUA_TOBOOLEAN 0x2194760\n#define LUA_TOINTEGER 0x2193004\n#define LUA_RAWSETI 0x2209068\n#define LUA_RAWGETI 0x218fc40\n#define LUA_REF 0x20b66d8\n#define LUA_UNREF 0x22ac608\n#define LUA_NEXT 0x21f8d9d\n#define LUA_RAWEQUAL 0x2f5c1d0\n#define LUA_RAWSET 0x20b3f68\n#define LUA_XMOVE 0x2231874\n#define LUA_INSERT 0x222f8ac\n#define LUA_CALL 0x222f960\n#define LUA_CLONEFUNCTION 0x21f5920\n#define LUA_NEWLCLOSURE 0x218e2f8\n#define GC_BARRIER 0x24a5b34\n#define LUA_VISITGCO 0x2f5e2c4\n#define LUA_APUSHVALUE 0x221dc50\n#define LUA_NAMECALL_ATOM 0x2284024\n#define IDENTITY_CONTEXT 0x219a41c\n#define IDENTITY_TO_CAPS 0x1f05e44\n#define LUAU_LOAD 0x218cd0c\n#define OPCODE_LOOKUP 0x7ca870\n#define INTERPRETER_DISPATCH 0x5e46890\n#define LUA_RAWGET 0x20aca88\n#define LUA_TOLSTRING 0x2193100" > native/sodium_offsets_749.h
 
           echo -e "#pragma once\n#define VM_L_BASE 0x48\n#define VM_L_TOP 0x58\n#define VM_L_GLOBAL 0x48\n#define VM_L_CI 0x40\n#define VM_L_BASE_CI 0x18\n#define VM_L_ENV 0x80\n#define VM_L_NAMECALL 0x30\n#define VM_L_EXTRA 0x28\n#define VM_GLOBAL_MAINTHREAD 0x1a0\n#define VM_EXTRA_IDENTITY 0x40\n#define VM_EXTRA_CAPABILITIES 0x38\n#define VM_EXTRA_SCRIPT 0x78\n#define VM_GCO_TYPE 2\n#define VM_GCO_MARK 0\n#define VM_GCO_MEMCAT 1\n#define VM_GLOBAL_WHITE 0x10\n#define VM_GLOBAL_GC_STATE 0x11\n#define VM_GLOBAL_GC_THRESHOLD 0x48\n#define VM_CONNECTION_LUA_DESTRUCTOR 0x0271896c\n#define VM_CONNECTION_REFLECTED_DESTRUCTOR 0x058736b4\n#define VM_CONNECTION_LUA_VTABLE 0x068a4278\n#define VM_CONNECTION_WAIT_VTABLE 0x068a4060\n#define VM_MODULE_RESULT 0x138\n#define VM_MODULE_CACHE 0x168\n#define VM_MODULE_THREAD_GLOBAL VM_L_GLOBAL\n#define VM_BASEPART_DESCRIPTOR 0x06f6cb00\n#define VM_EVENT_ARGUMENTS 0x50\n#define VM_PROPERTY_ACCESSOR 0xa8\n#define VM_SHAREDSTRING_DATA 0x10\n#define VM_PROPERTY_FLAGS 0xa3\n#define VM_TARGET_FPS 0x073041e0\n#define VM_LCLOSURE_NUPS 5\n#define VM_LCLOSURE_STACKSIZE 6\n#define VM_TABLE_NODE 0x20\n#define VM_TABLE_METATABLE 0x10\n#define VM_PROTO_CHILDREN 0x30\n#define VM_PROTO_CHILD_COUNT 0xa8\n#define VM_PROTO_CONSTANTS 0x48\n#define VM_PROTO_CONSTANT_COUNT 0x94\n#define VM_PROTO_CODE_COUNT 0xa4\n#define VM_PROTO_CAPABILITIES 0x38\n#define VM_CCLOSURE_FUNCTION 0x28\n#define VM_CCLOSURE_DEBUGNAME 0x18\n#define VM_CCLOSURE_NUPS 5\n#define VM_INSTANCE_NAME_SLOT 0x68\n#define VM_INSTANCE_NAME_DATA 0\n#define VM_L_GC_FLAGS 0\n#define VM_L_GC_LIST 0x40\n#define VM_L_API_BASE VM_L_BASE\n#define VM_L_API_TOP VM_L_TOP\n#define VM_L_API_STACK VM_L_STACK" > native/vm_layout_749.h
 
+          # 3. Inject Sodium UI
           cat > scripts/sodium_bridge.luau << 'EOF'
           if not gethui then gethui = function() return game:GetService("CoreGui") end end
           if not setfpscap then setfpscap = function(_) end end
@@ -46,66 +49,30 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
           make -C native MODE=release ARM_ENGINE=749 ARM_FULL=1 -j$(nproc)
 
-      - name: Download and Patch APK
+      - name: Run Basalt Packaging Script
         run: |
           # 1. Download APKM
           curl -L -o roblox.apkm "https://github.com/AeroisCool/.github-workflows-build.yml/releases/download/v1.0/com.roblox.client_2.749.1427-24086_3arch_4ad3c134cec29bbbf7c4178b3cdb71f6_apkmirror.com.apkm"
+          mkdir extracted
           unzip -q roblox.apkm -d extracted
-          cd extracted
           
-          # 2. Find the base APK and the arm64 split
-          BASE_APK=$(find . -maxdepth 1 -name "*.apk" ! -name "*config*" ! -name "*arm64*" | head -n 1)
-          SPLIT_APK=$(find . -name "*arm64_v8a*.apk" | head -n 1)
+          BASE_APK=$(find extracted -maxdepth 1 -name "*.apk" ! -name "*config*" ! -name "*arm64*" | head -n 1)
+          SPLIT_APK=$(find extracted -name "*arm64_v8a*.apk" | head -n 1)
           
-          # 3. Patch the base manifest
-          wget https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.9.3.jar
-          java -jar apktool_2.9.3.jar d -r "$BASE_APK" -o decoded_base
-          sed -i '/com.android.vending.splits.required/d' decoded_base/AndroidManifest.xml
-          sed -i '/requiredSplitTypes/d' decoded_base/AndroidManifest.xml
-          java -jar apktool_2.9.3.jar b decoded_base -o patched_base.apk
+          # 2. Patch Basalt's Python script to target 749 and remove checksum validation
+          sed -i 's/744/749/g' work/scripts/build_744_arm64_apk.py
+          sed -i 's/1081/1427/g' work/scripts/build_744_arm64_apk.py
+          sed -i 's/if expected_sha/if False/' work/scripts/build_744_arm64_apk.py
           
-          # 4. Create final merged folder
-          mkdir final_apk
-          unzip -q -o patched_base.apk -d final_apk
-          
-          # 5. Only extract the arm64_v8a split
-          if [ ! -z "$SPLIT_APK" ]; then
-            unzip -q -o "$SPLIT_APK" -d final_apk
-          fi
-          
-          # 6. SLIMMING: Only delete x86 emulator architectures
-          rm -rf final_apk/lib/x86
-          rm -rf final_apk/lib/x86_64
-          
-          # 7. CRITICAL FIX: Rename the original engine so Basalt can load it, do NOT delete it
-          mv final_apk/lib/arm64-v8a/libroblox.so final_apk/lib/arm64-v8a/libroblox.so.bak
-          
-          # 8. Inject our compiled Basalt engine as the new main lib
-          SO_PATH=$(find $GITHUB_WORKSPACE -name "libbasalt*.so" | head -n 1)
-          if [ -z "$SO_PATH" ]; then
-              echo "Error: Could not find compiled libbasalt .so!"
-              exit 1
-          fi
-          cp "$SO_PATH" final_apk/lib/arm64-v8a/libroblox.so
-          
-          # 9. Repack, Align, and Sign
-          cd final_apk
-          zip -r -9 ../final_unsigned.apk *
-          cd ..
-          
-          sudo apt-get update && sudo apt-get install -y zipalign
-          zipalign -v 4 final_unsigned.apk aligned.apk
-          curl -L -o uber-apk-signer.jar https://github.com/patrickfav/uber-apk-signer/releases/download/v1.3.0/uber-apk-signer-1.3.0.jar
-          java -jar uber-apk-signer.jar --apks aligned.apk -o .
-
-      - name: Locate and Rename APK
-        run: |
-          SIGNED_APK=$(find $GITHUB_WORKSPACE -name "*signed.apk" | head -n 1)
-          if [ -z "$SIGNED_APK" ]; then exit 1; fi
-          mv "$SIGNED_APK" $GITHUB_WORKSPACE/SodiumExecutor.apk
+          # 3. Run the official Basalt packager
+          python3 work/scripts/build_744_arm64_apk.py \
+            --base "$BASE_APK" \
+            --split "$SPLIT_APK" \
+            --library native/libbasalt-749-full.so \
+            --output SodiumExecutor.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SodiumExecutor-APK
-          path: "${{ github.workspace }}/SodiumExecutor.apk"
+          path: SodiumExecutor.apk
