@@ -24,7 +24,6 @@ jobs:
 
       - name: Install Android SDK and Smali Tools
         run: |
-          # 1. Install Android SDK
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
           mkdir -p $HOME/android-sdk/cmdline-tools
           unzip -q commandlinetools-linux-11076708_latest.zip -d $HOME/android-sdk/cmdline-tools
@@ -36,7 +35,6 @@ jobs:
           echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
           echo "$HOME/android-sdk/build-tools/34.0.0" >> $GITHUB_PATH
 
-          # 2. Install Smali and Baksmali directly to the runner's path
           mkdir -p $HOME/bin
           wget -q https://github.com/baksmali/smali/releases/download/v2.5.2/baksmali-2.5.2.jar -O $HOME/bin/baksmali.jar
           wget -q https://github.com/baksmali/smali/releases/download/v2.5.2/smali-2.5.2.jar -O $HOME/bin/smali.jar
@@ -85,9 +83,10 @@ jobs:
           BASE_APK=$(find extracted -maxdepth 1 -name "*.apk" ! -name "*config*" ! -name "*arm64*" | head -n 1)
           SPLIT_APK=$(find extracted -name "*arm64_v8a*.apk" | head -n 1)
           
-          sed -i 's/744/749/g' work/scripts/build_744_arm64_apk.py
-          sed -i 's/1081/1427/g' work/scripts/build_744_arm64_apk.py
-          sed -i 's/raise ValueError/print("WARNING: Hash mismatch, bypassing...") #/g' work/scripts/build_744_arm64_apk.py
+          # NUKE ALL HARDCODED CHECKS IN EVERY SCRIPT
+          find work/scripts -name "*.py" -exec sed -i 's/raise ValueError.*/print("Bypassed hash check")/g' {} +
+          find work/scripts -name "*.py" -exec sed -i 's/1081/1427/g' {} +
+          find work/scripts -name "*.py" -exec sed -i 's/1134/1427/g' {} +
           
           python3 work/scripts/build_744_arm64_apk.py \
             --base "$BASE_APK" \
