@@ -76,6 +76,13 @@ jobs:
 
       - name: Run Basalt Packaging Script
         run: |
+          # 1. Locate the compiled .so and force it to the path the script expects
+          SO_PATH=$(find . -name "libbasalt*.so" | head -n 1)
+          echo "Found compiled engine at: $SO_PATH"
+          mkdir -p native
+          cp "$SO_PATH" native/libbasalt-749-full.so
+
+          # 2. Download APKM
           curl -L -o roblox.apkm "https://github.com/AeroisCool/.github-workflows-build.yml/releases/download/v1.0/com.roblox.client_2.749.1427-24086_3arch_4ad3c134cec29bbbf7c4178b3cdb71f6_apkmirror.com.apkm"
           mkdir extracted
           unzip -q roblox.apkm -d extracted
@@ -83,11 +90,12 @@ jobs:
           BASE_APK=$(find extracted -maxdepth 1 -name "*.apk" ! -name "*config*" ! -name "*arm64*" | head -n 1)
           SPLIT_APK=$(find extracted -name "*arm64_v8a*.apk" | head -n 1)
           
-          # NUKE ALL HARDCODED CHECKS IN EVERY SCRIPT
+          # 3. Nuke all hardcoded checks in every script
           find work/scripts -name "*.py" -exec sed -i 's/raise ValueError.*/print("Bypassed hash check")/g' {} +
           find work/scripts -name "*.py" -exec sed -i 's/1081/1427/g' {} +
           find work/scripts -name "*.py" -exec sed -i 's/1134/1427/g' {} +
           
+          # 4. Run the packager
           python3 work/scripts/build_744_arm64_apk.py \
             --base "$BASE_APK" \
             --split "$SPLIT_APK" \
